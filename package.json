@@ -1,7 +1,7 @@
 {
   "name": "mrepo-base-rns",
   "version": "0.1.0",
-  "description": "Module: the mrepo rns protocol, a swarm's lookup db on every node: who is registered, where each lives, who is active.",
+  "description": "Module: the mrepo rns protocol, a swarm's lookup db on every peer: who is registered, where each lives, who is active.",
   "type": "module",
   "main": "index.js",
   "scripts": {

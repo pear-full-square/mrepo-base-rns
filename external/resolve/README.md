@@ -1,6 +1,6 @@
 # resolve
 
-Answers where a node of the swarm lives, by its unique URI, from the lookup db as this node holds it.
+Answers where a peer of the swarm lives, by its unique URI, from the lookup db as this peer holds it.
 
 ## Signature
 
@@ -8,17 +8,17 @@ Answers where a node of the swarm lives, by its unique URI, from the lookup db a
 
 ## Arguments
 
-1. The node's unique URI: `swarm-1/node-2`. Required.
+1. The peer's unique URI: `swarm-1/peer-2`. Required.
 
 ## Returns
 
 `{ uri, role, state, since, key, machine, folder }`: its role (`master`
-or `node`), its state as in `status`, its key, its machine's name and
+or `peer`), its state as in `status`, its key, its machine's name and
 its folder there.
 
 ## Errors
 
-- No URI: `missing argument: node`.
+- No URI: `missing argument: peer`.
 - Not in the lookup db: `not registered: <uri>`, with those that are.
-- The node in no swarm: `not in a swarm`.
+- The peer in no swarm: `not in a swarm`.
 - Its program not running: `rns is not running here`.

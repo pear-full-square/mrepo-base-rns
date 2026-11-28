@@ -2,9 +2,9 @@
 //   external/   the rns protocol's actions: master, join, register, leave,
 //               resolve, status
 //   internal/   lookup: the lookup db folded from its records
-//               program: the node's rns as its own process: its store, its
+//               program: the peer's rns as its own process: its store, its
 //               lease, its replica, its socket
-//               client: the node's rns asked, from an action or from
+//               client: the peer's rns asked, from an action or from
 //               another module (ask, lookup, SIDE)
 export { master } from './external/master/index.js'
 export { join } from './external/join/index.js'

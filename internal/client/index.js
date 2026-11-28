@@ -1,4 +1,4 @@
-// client: the node's rns asked: its program, over its socket in the
+// client: the peer's rns asked: its program, over its socket in the
 // mrepo's folder; its config, written for it (README.md beside it).
 import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from 'bare-fs'
 import { join } from 'bare-path'
@@ -7,10 +7,10 @@ import { socketOf, request } from 'p2p-process'
 // The rns' side of an mrepo's folder: its store, its config, its socket.
 export const SIDE = 'rns'
 export const SOCKET = 'rns'
-// Its config, this machine's: what the node is in its swarm.
+// Its config, this machine's: what the peer is in its swarm.
 //   { role: 'master', swarm, uri, lease }
-//   { role: 'node', swarm, uri, master: { uri, machine, folder, key, registry } }
-export const CONFIG = 'node.json'
+//   { role: 'peer', swarm, uri, master: { uri, machine, folder, key, registry } }
+export const CONFIG = 'peer.json'
 
 export function configOf (dir) {
   const file = join(dir, SIDE, CONFIG)
@@ -28,7 +28,7 @@ export function configure (dir, config) {
   return config
 }
 
-// The node's own program asked: { op, ... } -> its answer. Not running:
+// The peer's own program asked: { op, ... } -> its answer. Not running:
 // said, with how it is started.
 export async function ask (dir, body, { timeout = 10000 } = {}) {
   // catch: no program behind the socket: said as not running, the cause kept
@@ -38,9 +38,9 @@ export async function ask (dir, body, { timeout = 10000 } = {}) {
   }
 }
 
-// The lookup db as another module reads it, through the node's rns:
+// The lookup db as another module reads it, through the peer's rns:
 //   lookup(dir).resolve(uri)   -> its record; not registered: throws
-//   lookup(dir).status()       -> the swarm as this node sees it
+//   lookup(dir).status()       -> the swarm as this peer sees it
 export const lookup = dir => ({
   resolve: uri => ask(dir, { op: 'resolve', uri }),
   status: () => ask(dir, { op: 'status' })

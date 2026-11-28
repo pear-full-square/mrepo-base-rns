@@ -1,11 +1,11 @@
 # join
 
-Makes the node a node of a swarm: told where the swarm's lookup db is, at its master.
+Makes the peer a peer of a swarm: told where the swarm's lookup db is, at its master.
 
 ## Signature
 
 `join(exec, { args })`: requested as `rns/join . <swarm> <lookup>` at
-the node, by the mrepo that created it.
+the peer, by the mrepo that created it.
 
 ## Arguments
 
@@ -15,7 +15,7 @@ the node, by the mrepo that created it.
 
 ## Returns
 
-`{ joined, uri, key, machine, folder }`: the swarm, the node's unique
+`{ joined, uri, key, machine, folder }`: the swarm, the peer's unique
 URI, its key and where it lives: what its creator registers it with
 (`register`). Until it is registered its lease is refused, said in its
 status.

@@ -1,15 +1,15 @@
 # register
 
-Registers a node in the swarm's lookup db, asked of the master by the mrepo that created the node.
+Registers a peer in the swarm's lookup db, asked of the master by the mrepo that created the peer.
 
 ## Signature
 
-`register(exec, { args })`: requested as `rns/register . <node>` at the
+`register(exec, { args })`: requested as `rns/register . <peer>` at the
 master.
 
 ## Arguments
 
-1. The node, JSON: `{ uri, key, machine, folder, by }`, as the node's
+1. The peer, JSON: `{ uri, key, machine, folder, by }`, as the peer's
    `rns/join` answered it; `by` the unique URI of its creator. Required.
 
 ## Returns
@@ -19,7 +19,7 @@ already, by the same key; the lease it holds from now, in milliseconds.
 
 ## Errors
 
-- `missing argument: node`; one that is none: `not a node`.
+- `missing argument: peer`; one that is none: `not a peer`.
 - Registered already by another key: `registered already, by another
   key` (`rns/leave` first).
-- Asked of a node that is not the master: `not the master`.
+- Asked of a peer that is not the master: `not the master`.

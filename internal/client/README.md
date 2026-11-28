@@ -1,6 +1,6 @@
 # client
 
-Asks the node's rns, its program, over its socket in the mrepo's folder; reads and writes its config.
+Asks the peer's rns, its program, over its socket in the mrepo's folder; reads and writes its config.
 
 ## Signature
 
@@ -8,7 +8,7 @@ Asks the node's rns, its program, over its socket in the mrepo's folder; reads a
   asked, `{ op, ... }`.
 - `lookup(dir)`: the lookup db as another module reads it:
   `resolve(uri)`, `status()`.
-- `configOf(dir)`, `configure(dir, config)`: its config, `rns/node.json`.
+- `configOf(dir)`, `configure(dir, config)`: its config, `rns/peer.json`.
 
 ## Returns
 
