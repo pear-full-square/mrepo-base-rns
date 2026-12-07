@@ -1,4 +1,4 @@
-// master: rns/master <swarm> [lease], the node made its swarm's master:
+// master: rns/master <swarm> [lease], the peer made its swarm's master:
 // the lookup db made here (README.md beside it).
 import { ask, configOf, configure } from '../../internal/client/index.js'
 
@@ -13,10 +13,10 @@ export async function master (exec, { args: [swarm, seconds] = [] }) {
   if (lease !== null && !(lease > 0)) throw new Error(`not a lease: ${seconds} (seconds)`)
   const uri = exec.runtime.uri
   const was = configOf(dir)
-  if (was && (was.role !== 'master' || was.swarm !== swarm)) throw new Error(`in a swarm already: ${was.swarm}, as ${was.role === 'master' ? 'its master' : 'a node'} (deploy and teardown: no change in place)`)
+  if (was && (was.role !== 'master' || was.swarm !== swarm)) throw new Error(`in a swarm already: ${was.swarm}, as ${was.role === 'master' ? 'its master' : 'a peer'} (deploy and teardown: no change in place)`)
   if (!was) configure(dir, { role: 'master', swarm, uri, ...(lease ? { lease: lease * 1000 } : {}) })
   const s = await exec.step('configure', r => ({ registry: r.registry?.length ?? null }), () => ask(dir, { op: 'configure' }))
   exec.log('info', 'master', { swarm, uri, registry: s.registry.key })
-  // what a node needs to find the lookup db: given to each at its join
+  // what a peer needs to find the lookup db: given to each at its join
   return { master: uri, swarm, lease: s.lease, lookup: { uri, machine: s.machine, folder: s.folder, key: s.key, registry: s.registry.key } }
 }

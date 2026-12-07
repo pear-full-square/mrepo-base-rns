@@ -1,6 +1,6 @@
 # leave
 
-Takes a node out of the swarm's lookup db, asked of the master.
+Takes a peer out of the swarm's lookup db, asked of the master.
 
 ## Signature
 
@@ -9,7 +9,7 @@ master.
 
 ## Arguments
 
-1. The node's unique URI. Required.
+1. The peer's unique URI. Required.
 
 ## Returns
 
@@ -17,6 +17,6 @@ master.
 
 ## Errors
 
-- `missing argument: node`.
+- `missing argument: peer`.
 - The master itself: `the master does not leave`.
-- Asked of a node that is not the master: `not the master`.
+- Asked of a peer that is not the master: `not the master`.

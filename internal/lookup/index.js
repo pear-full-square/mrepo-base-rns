@@ -6,29 +6,29 @@
 //   { op: 'leave', uri }             taken out
 export const STATES = ['registered', 'active', 'quiet']
 
-// One record applied to the nodes so far (a Map by URI): what changed.
-export function apply (nodes, { value, timestamp = null }) {
-  const node = nodes.get(value?.uri)
+// One record applied to the peers so far (a Map by URI): what changed.
+export function apply (peers, { value, timestamp = null }) {
+  const peer = peers.get(value?.uri)
   switch (value?.op) {
     case 'register':
       // (the master holds no lease: active while it is the master)
-      nodes.set(value.uri, { uri: value.uri, role: value.role ?? 'node', key: value.key ?? null, where: value.where ?? null, by: value.by ?? null, registered: timestamp, state: value.role === 'master' ? 'active' : 'registered', since: timestamp })
+      peers.set(value.uri, { uri: value.uri, role: value.role ?? 'peer', key: value.key ?? null, where: value.where ?? null, by: value.by ?? null, registered: timestamp, state: value.role === 'master' ? 'active' : 'registered', since: timestamp })
       break
     case 'active':
-      if (node) nodes.set(node.uri, { ...node, state: 'active', since: timestamp })
+      if (peer) peers.set(peer.uri, { ...peer, state: 'active', since: timestamp })
       break
     case 'quiet':
-      if (node) nodes.set(node.uri, { ...node, state: 'quiet', since: value.since ?? timestamp })
+      if (peer) peers.set(peer.uri, { ...peer, state: 'quiet', since: value.since ?? timestamp })
       break
     case 'leave':
-      nodes.delete(value.uri)
+      peers.delete(value.uri)
       break
   }
-  return nodes
+  return peers
 }
 
-// The records folded: the nodes registered, by URI.
-export const fold = (records, nodes = new Map()) => records.reduce(apply, nodes)
+// The records folded: the peers registered, by URI.
+export const fold = (records, peers = new Map()) => records.reduce(apply, peers)
 
-// The nodes as they are answered: by URI, the master first.
-export const view = nodes => [...nodes.values()].sort((a, b) => (a.role === b.role ? a.uri.localeCompare(b.uri) : a.role === 'master' ? -1 : 1))
+// The peers as they are answered: by URI, the master first.
+export const view = peers => [...peers.values()].sort((a, b) => (a.role === b.role ? a.uri.localeCompare(b.uri) : a.role === 'master' ? -1 : 1))

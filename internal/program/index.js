@@ -1,5 +1,5 @@
-// program: a node's rns as its own process: its store, its identity, its
-// socket; the master's registry and leases; a node's lease renewed and
+// program: a peer's rns as its own process: its store, its identity, its
+// socket; the master's registry and leases; a peer's lease renewed and
 // its replica of the lookup db brought up to date (README.md beside it).
 import process from 'bare-process'
 import os from 'bare-os'
@@ -22,7 +22,7 @@ const hex = b => Buffer.from(b).toString('hex')
 const alive = pid => { try { os.kill(pid, 0); return true } catch { return false } }
 
 // The rns of the mrepo in `dir`, served until closed.
-//   every   its tick, in ms: the master's sweep, a node's renewal when due
+//   every   its tick, in ms: the master's sweep, a peer's renewal when due
 //   now     the clock (a test's)
 // -> { socket, key, status(), tick(), close() }
 export async function serve ({ dir, every = 500, now = () => Date.now() }) {
@@ -31,18 +31,18 @@ export async function serve ({ dir, every = 500, now = () => Date.now() }) {
   const store = new Corestore(join(side, 'store'))
   await store.ready()
   const t = hypercores(store, { handler })
-  const identity = await t.keyPair('node')
+  const identity = await t.keyPair('peer')
   const key = hex(identity.publicKey)
   const where = { machine: os.hostname(), folder: dir }
   const socket = socketOf(side, SOCKET)
 
   let config = null
-  let registry = null // the topic: the master's own, a node's replica
+  let registry = null // the topic: the master's own, a peer's replica
   let folded = 0 // its records applied so far
-  const nodes = new Map()
+  const peers = new Map()
   const leases = new Map() // the master's: uri -> until
   let lease = LEASE
-  let renewed = 0 // a node's: when it last renewed
+  let renewed = 0 // a peer's: when it last renewed
   let synced = null
   let error = null
 
@@ -52,12 +52,12 @@ export async function serve ({ dir, every = 500, now = () => Date.now() }) {
   const queued = fn => { const r = chain.then(fn); chain = r.catch(() => {}); return r }
 
   const refold = async () => {
-    for (const record of await registry.read({ from: folded })) { apply(nodes, record); folded = record.offset + 1 }
+    for (const record of await registry.read({ from: folded })) { apply(peers, record); folded = record.offset + 1 }
   }
   const append = async value => { await registry.append(value, { key: value.uri }); await refold() }
 
   // The config read; changed: taken up (the master's registry made, itself
-  // registered in it; a node's replica opened).
+  // registered in it; a peer's replica opened).
   const configured = async () => {
     const c = configOf(dir)
     if (!c || JSON.stringify(c) === JSON.stringify(config)) return
@@ -66,16 +66,16 @@ export async function serve ({ dir, every = 500, now = () => Date.now() }) {
       lease = c.lease ?? LEASE
       registry = await t.own(REGISTRY)
       await refold()
-      if (!nodes.has(c.uri)) await append({ op: 'register', uri: c.uri, role: 'master', key, where, by: c.uri })
-      // (leases are not kept: each node registered holds one again from now)
-      for (const n of nodes.values()) if (n.role !== 'master' && n.state !== 'quiet') leases.set(n.uri, now() + lease)
+      if (!peers.has(c.uri)) await append({ op: 'register', uri: c.uri, role: 'master', key, where, by: c.uri })
+      // (leases are not kept: each peer registered holds one again from now)
+      for (const n of peers.values()) if (n.role !== 'master' && n.state !== 'quiet') leases.set(n.uri, now() + lease)
     } else {
       registry = await t.replica(c.master.registry)
       await refold()
     }
   }
 
-  // A node's turn: its lease renewed at the master; the registry there
+  // A peer's turn: its lease renewed at the master; the registry there
   // longer than its replica: replicated, over a connection opened for it.
   const renew = async () => {
     const at = socketOf(join(config.master.folder, SIDE), SOCKET)
@@ -101,12 +101,12 @@ export async function serve ({ dir, every = 500, now = () => Date.now() }) {
     await configured()
     if (!config) return
     if (config.role === 'master') {
-      for (const n of view(nodes)) {
+      for (const n of view(peers)) {
         if (n.role === 'master' || n.state === 'quiet') continue
         const until = leases.get(n.uri) ?? leases.set(n.uri, now() + lease).get(n.uri)
         if (until <= now()) await append({ op: 'quiet', uri: n.uri, since: new Date(until).toISOString() })
       }
-    // (a turn that failed is taken again sooner: a node not registered yet, a master starting)
+    // (a turn that failed is taken again sooner: a peer not registered yet, a master starting)
     } else if (now() - renewed >= (error ? Math.min(1000, lease / 3) : lease / 3)) await renew()
   }
   const tick = () => queued(turn)
@@ -116,8 +116,8 @@ export async function serve ({ dir, every = 500, now = () => Date.now() }) {
     key,
     ...where,
     joined: Boolean(config),
-    ...(config ? { swarm: config.swarm, uri: config.uri, role: config.role, master: config.role === 'master' ? config.uri : config.master.uri, lease, registry: { key: registry.key, length: registry.length }, ...(config.role === 'node' ? { synced, ...(error ? { error } : {}) } : {}) } : {}),
-    nodes: view(nodes).map(n => ({ uri: n.uri, role: n.role, state: n.state, since: n.since, machine: n.where?.machine ?? null }))
+    ...(config ? { swarm: config.swarm, uri: config.uri, role: config.role, master: config.role === 'master' ? config.uri : config.master.uri, lease, registry: { key: registry.key, length: registry.length }, ...(config.role === 'peer' ? { synced, ...(error ? { error } : {}) } : {}) } : {}),
+    peers: view(peers).map(n => ({ uri: n.uri, role: n.role, state: n.state, since: n.since, machine: n.where?.machine ?? null }))
   })
   const master = op => { if (config?.role !== 'master') throw new Error(`not the master: rns ${op} is asked of the swarm's master${config ? ` (${config.master.uri})` : ''}`) }
 
@@ -127,30 +127,30 @@ export async function serve ({ dir, every = 500, now = () => Date.now() }) {
     configure: async () => { await turn(); return status() },
     resolve: async ({ uri }) => {
       if (!config) throw new Error('not in a swarm: no lookup db here (rns/join)')
-      const n = nodes.get(uri)
-      if (!n) throw new Error(`not registered: ${uri} (${view(nodes).map(n => n.uri).join(', ') || 'none'})`)
+      const n = peers.get(uri)
+      if (!n) throw new Error(`not registered: ${uri} (${view(peers).map(n => n.uri).join(', ') || 'none'})`)
       return { uri: n.uri, role: n.role, state: n.state, since: n.since, key: n.key, ...n.where }
     },
     register: async ({ record }) => {
       master('register')
-      const was = nodes.get(record.uri)
+      const was = peers.get(record.uri)
       if (was && was.key !== record.key) throw new Error(`registered already, by another key: ${record.uri} (rns/leave first)`)
       if (!was) {
-        await append({ op: 'register', uri: record.uri, role: 'node', key: record.key, where: { machine: record.machine, folder: record.folder }, by: record.by ?? null })
+        await append({ op: 'register', uri: record.uri, role: 'peer', key: record.key, where: { machine: record.machine, folder: record.folder }, by: record.by ?? null })
         leases.set(record.uri, now() + lease)
       }
       return { registered: record.uri, already: Boolean(was), lease }
     },
     leave: async ({ uri }) => {
       master('leave')
-      const was = nodes.get(uri)
+      const was = peers.get(uri)
       if (was?.role === 'master') throw new Error(`the master does not leave: ${uri}`)
       if (was) { await append({ op: 'leave', uri }); leases.delete(uri) }
       return { left: was ? uri : null }
     },
     renew: async ({ uri }, { peer }) => {
       master('renew')
-      const n = nodes.get(uri)
+      const n = peers.get(uri)
       if (!n) throw new Error(`not registered: ${uri}`)
       if (n.key !== peer) throw new Error(`not its key: ${uri} is registered by another`)
       leases.set(uri, now() + lease)

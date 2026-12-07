@@ -1,6 +1,6 @@
 # program
 
-Serves a node's rns as its own process: its store, its identity, its socket, its lease or the leases it grants.
+Serves a peer's rns as its own process: its store, its identity, its socket, its lease or the leases it grants.
 
 ## Signature
 
@@ -17,14 +17,14 @@ its state, `{ pid, socket, key, started }`, once it is up.
 
 ## Design
 
-- **Each tick** it reads its config (`rns/node.json`): none, it idles.
-  The master sweeps its leases: a node whose lease ran out is appended
-  `quiet`. A node renews its lease when a third of it has passed, sooner
+- **Each tick** it reads its config (`rns/peer.json`): none, it idles.
+  The master sweeps its leases: a peer whose lease ran out is appended
+  `quiet`. A peer renews its lease when a third of it has passed, sooner
   after a turn that failed, and replicates the master's topic when it is
   longer than its replica.
 - **What it answers on its socket**: `status`, `resolve`, `configure`
   (its config taken up now); the master also `register`, `leave` and
-  `renew`, the last only from the key the node was registered with.
+  `renew`, the last only from the key the peer was registered with.
   A stream opened on it replicates its store.
 - **One at a time**: what writes the topic or reads the config is
   queued.
